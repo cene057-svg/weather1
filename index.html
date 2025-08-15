@@ -6,8 +6,28 @@
     <title>날씨 & 바다 정보 앱</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="style.css">
+    <script src="config.js"></script>
+    <script src="weather-api.js"></script>
+    <script src="ocean-api.js"></script>
 </head>
 <body class="bg-gradient-to-br from-blue-400 via-purple-500 to-pink-500 min-h-screen">
+    <!-- 방문자 카운터 -->
+    <div class="fixed top-4 right-4 bg-white/20 backdrop-blur-lg rounded-2xl p-4 text-white z-50">
+        <div class="text-center">
+            <div class="text-sm opacity-80 mb-1">방문자</div>
+            <div class="flex space-x-4">
+                <div>
+                    <div class="text-xs opacity-60">Today</div>
+                    <div class="text-lg font-bold" id="todayVisitors">0</div>
+                </div>
+                <div>
+                    <div class="text-xs opacity-60">Total</div>
+                    <div class="text-lg font-bold" id="totalVisitors">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <div class="container mx-auto px-4 py-8">
         <!-- 헤더 -->
         <div class="text-center mb-8">
@@ -170,13 +190,7 @@
             </div>
         </div>
 
-        <!-- 데모 안내 -->
-        <div class="max-w-4xl mx-auto mt-6">
-            <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-r-lg">
-                <p class="font-semibold">📍 데모 버전</p>
-                <p class="text-sm">이것은 날씨 & 바다 정보 앱의 데모 버전입니다. 실제 데이터를 가져오려면 기상청 API 연동이 필요합니다.</p>
-            </div>
-        </div>
+
     </div>
 
     <script src="script.js"></script>

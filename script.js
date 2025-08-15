@@ -1,4 +1,4 @@
-// 샘플 날씨 및 해양 데이터
+// 기존 데모 데이터 (API 실패 시 백업용)
 const weatherData = {
     '서울': {
         icon: '🌤️',
@@ -100,7 +100,19 @@ const weatherData = {
     }
 };
 
-function searchWeather() {
+// 로딩 상태 관리
+let isLoading = false;
+let currentCity = '';
+let autoRefreshInterval = null;
+
+// 방문자 카운터 관리
+let visitorCounter = {
+    today: 0,
+    total: 0
+};
+
+// 검색 함수 (API 연동)
+async function searchWeather() {
     const cityInput = document.getElementById('cityInput');
     const cityName = cityInput.value.trim();
     
@@ -109,32 +121,103 @@ function searchWeather() {
         return;
     }
 
-    const weather = weatherData[cityName] || weatherData['부산'];
-    updateWeatherDisplay(cityName, weather);
-    
-    // 입력 필드 초기화
-    cityInput.value = '';
+    // 현재 도시 저장
+    currentCity = cityName;
+
+    // 로딩 상태 표시
+    setLoadingState(true);
+
+    try {
+        // API에서 실제 날씨 데이터 가져오기
+        const weather = await weatherAPI.fetchWeatherData(cityName);
+        updateWeatherDisplay(cityName, weather);
+        
+        // 자동 새로고침 시작
+        startAutoRefresh();
+    } catch (error) {
+        console.error('날씨 검색 실패:', error);
+        // API 실패 시 데모 데이터 사용
+        const demoWeather = weatherData[cityName] || weatherData['부산'];
+        updateWeatherDisplay(cityName, demoWeather);
+    } finally {
+        setLoadingState(false);
+        // 입력 필드 초기화
+        cityInput.value = '';
+    }
 }
 
+// 자동 새로고침 시작
+function startAutoRefresh() {
+    // 기존 인터벌 정리
+    if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+    }
+    
+    // 5분마다 자동 새로고침
+    autoRefreshInterval = setInterval(async () => {
+        if (currentCity && !isLoading) {
+            console.log(`${currentCity} 데이터 자동 새로고침 중...`);
+            try {
+                const weather = await weatherAPI.fetchWeatherData(currentCity);
+                updateWeatherDisplay(currentCity, weather);
+            } catch (error) {
+                console.error('자동 새로고침 실패:', error);
+            }
+        }
+    }, 5 * 60 * 1000); // 5분
+}
+
+// 자동 새로고침 중지
+function stopAutoRefresh() {
+    if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+        autoRefreshInterval = null;
+    }
+}
+
+// 로딩 상태 설정
+function setLoadingState(loading) {
+    isLoading = loading;
+    const searchButton = document.querySelector('button[onclick="searchWeather()"]');
+    const weatherCard = document.getElementById('weatherCard');
+    
+    if (loading) {
+        searchButton.textContent = '검색 중...';
+        searchButton.disabled = true;
+        weatherCard.style.opacity = '0.7';
+    } else {
+        searchButton.textContent = '검색';
+        searchButton.disabled = false;
+        weatherCard.style.opacity = '1';
+    }
+}
+
+// 날씨 표시 업데이트 (API 데이터 형식에 맞게 수정)
 function updateWeatherDisplay(city, weather) {
     // 날씨 카드 배경 변경
     const weatherCard = document.getElementById('weatherCard');
     const oceanCard = document.getElementById('oceanCard');
     const additionalOceanInfo = document.getElementById('additionalOceanInfo');
     
-    weatherCard.className = `weather-card ${weather.gradient} rounded-3xl p-8 text-white shadow-2xl scale-animation`;
-    oceanCard.className = `ocean-card ${weather.gradient} rounded-3xl p-8 text-white shadow-2xl scale-animation`;
+    // API 데이터 형식 확인 및 변환
+    const weatherInfo = weather.current || weather;
+    const gradient = weatherInfo.gradient || weather.gradient;
+    
+    weatherCard.className = `weather-card ${gradient} rounded-3xl p-8 text-white shadow-2xl scale-animation`;
+    oceanCard.className = `ocean-card ${gradient} rounded-3xl p-8 text-white shadow-2xl scale-animation`;
     
     // 날씨 정보 업데이트
-    document.getElementById('weatherIcon').textContent = weather.icon;
+    document.getElementById('weatherIcon').textContent = weatherInfo.icon || weather.icon;
     document.getElementById('cityName').textContent = city;
-    document.getElementById('temperature').textContent = `${weather.temp}°`;
-    document.getElementById('weatherDescription').textContent = weather.description;
-    document.getElementById('humidity').textContent = `${weather.humidity}%`;
-    document.getElementById('windSpeed').textContent = `${weather.wind} km/h`;
+    document.getElementById('temperature').textContent = `${weatherInfo.temp || weather.temp}°`;
+    document.getElementById('weatherDescription').textContent = weatherInfo.sky || weather.description;
+    document.getElementById('humidity').textContent = `${weatherInfo.humidity || weather.humidity}%`;
+    document.getElementById('windSpeed').textContent = `${weatherInfo.wind || weather.wind} km/h`;
     
     // 바다 정보 표시/숨김
-    if (weather.hasOcean) {
+    const hasOcean = weather.hasOcean !== undefined ? weather.hasOcean : weather.hasOcean;
+    
+    if (hasOcean) {
         oceanCard.style.display = 'block';
         additionalOceanInfo.style.display = 'block';
         
@@ -147,7 +230,29 @@ function updateWeatherDisplay(city, weather) {
         document.getElementById('visibility').textContent = `${ocean.visibility}km`;
         document.getElementById('surfCondition').textContent = ocean.surfCondition;
         document.getElementById('fishingCondition').textContent = ocean.fishingCondition;
-        document.getElementById('divingCondition').textContent = ocean.divingCondition;
+        const divingElement = document.getElementById('divingCondition');
+        divingElement.textContent = ocean.divingCondition;
+        
+        // 다이빙 조건에 따른 색상 적용
+        divingElement.className = '';
+        switch(ocean.divingCondition) {
+            case '매우안전':
+                divingElement.classList.add('diving-very-safe');
+                break;
+            case '안전':
+                divingElement.classList.add('diving-safe');
+                break;
+            case '보통':
+                divingElement.classList.add('diving-normal');
+                break;
+            case '위험':
+                divingElement.classList.add('diving-dangerous');
+                break;
+            case '아주위험':
+                divingElement.classList.add('diving-very-dangerous');
+                break;
+        }
+        
         document.getElementById('divingTip').textContent = ocean.divingTip;
     } else {
         oceanCard.style.display = 'none';
@@ -156,13 +261,13 @@ function updateWeatherDisplay(city, weather) {
     
     // 애니메이션 효과
     weatherCard.style.transform = 'scale(0.95)';
-    if (weather.hasOcean) {
+    if (hasOcean) {
         oceanCard.style.transform = 'scale(0.95)';
     }
     
     setTimeout(() => {
         weatherCard.style.transform = 'scale(1)';
-        if (weather.hasOcean) {
+        if (hasOcean) {
             oceanCard.style.transform = 'scale(1)';
         }
     }, 100);
@@ -186,9 +291,25 @@ function updateDates() {
 }
 
 // 초기화 함수
-function initializeApp() {
+async function initializeApp() {
+    // 방문자 카운터 초기화
+    initializeVisitorCounter();
     updateDates();
-    updateWeatherDisplay('부산', weatherData['부산']);
+    
+    // 초기 로드 시 부산 날씨 표시 (API 사용)
+    try {
+        const weather = await weatherAPI.fetchWeatherData('부산');
+        updateWeatherDisplay('부산', weather);
+        currentCity = '부산';
+        
+        // 자동 새로고침 시작
+        startAutoRefresh();
+    } catch (error) {
+        console.error('초기 날씨 데이터 로드 실패:', error);
+        // API 실패 시 데모 데이터 사용
+        updateWeatherDisplay('부산', weatherData['부산']);
+        currentCity = '부산';
+    }
     
     const weatherCard = document.getElementById('weatherCard');
     const oceanCard = document.getElementById('oceanCard');
@@ -204,10 +325,73 @@ function initializeApp() {
     
     // 엔터 키로 검색 이벤트 리스너
     document.getElementById('cityInput').addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && !isLoading) {
             searchWeather();
         }
     });
+}
+
+// 방문자 카운터 초기화
+function initializeVisitorCounter() {
+    const today = new Date().toDateString();
+    const storedToday = localStorage.getItem('visitorToday');
+    const storedTotal = localStorage.getItem('visitorTotal') || '0';
+    
+    if (storedToday !== today) {
+        // 새로운 날짜
+        visitorCounter.today = 1;
+        visitorCounter.total = parseInt(storedTotal) + 1;
+        localStorage.setItem('visitorToday', today);
+    } else {
+        // 같은 날짜
+        visitorCounter.today = parseInt(localStorage.getItem('visitorTodayCount') || '0') + 1;
+        visitorCounter.total = parseInt(storedTotal);
+    }
+    
+    // 로컬 스토리지에 저장
+    localStorage.setItem('visitorTodayCount', visitorCounter.today.toString());
+    localStorage.setItem('visitorTotal', visitorCounter.total.toString());
+    
+    // 화면에 표시
+    updateVisitorCounter();
+}
+
+// 방문자 카운터 업데이트
+function updateVisitorCounter() {
+    const todayElement = document.getElementById('todayVisitors');
+    const totalElement = document.getElementById('totalVisitors');
+    
+    if (todayElement) {
+        todayElement.textContent = visitorCounter.today;
+    }
+    if (totalElement) {
+        totalElement.textContent = visitorCounter.total;
+    }
+}
+
+// API 테스트 함수
+async function testAPIs() {
+    console.log('=== API 테스트 시작 ===');
+    
+    // 기상청 API 테스트
+    try {
+        console.log('기상청 API 테스트...');
+        const weather = await weatherAPI.fetchWeatherData('부산');
+        console.log('기상청 API 결과:', weather);
+    } catch (error) {
+        console.error('기상청 API 테스트 실패:', error);
+    }
+    
+    // 조위 API 테스트
+    try {
+        console.log('조위 API 테스트...');
+        const tideData = await oceanAPI.testTideAPI('부산');
+        console.log('조위 API 결과:', tideData);
+    } catch (error) {
+        console.error('조위 API 테스트 실패:', error);
+    }
+    
+    console.log('=== API 테스트 완료 ===');
 }
 
 // 페이지 로드 시 초기화
