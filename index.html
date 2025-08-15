@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>날씨 & 바다 정보 앱</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gradient-to-br from-blue-400 via-purple-500 to-pink-500 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- 헤더 -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2">🌊 날씨 & 바다 정보</h1>
+            <p class="text-white/80">오늘의 날씨와 해양 정보를 확인해보세요</p>
+        </div>
+
+        <!-- 검색 바 -->
+        <div class="max-w-md mx-auto mb-8">
+            <div class="relative">
+                <input 
+                    type="text" 
+                    id="cityInput"
+                    placeholder="도시명을 입력하세요 (예: 부산, 제주, 인천)"
+                    class="w-full px-4 py-3 rounded-full border-0 shadow-lg focus:outline-none focus:ring-4 focus:ring-white/30 text-gray-700"
+                >
+                <button 
+                    onclick="searchWeather()"
+                    class="absolute right-2 top-1/2 transform -translate-y-1/2 bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-full transition-colors duration-200"
+                >
+                    검색
+                </button>
+            </div>
+        </div>
+
+        <!-- 현재 날씨 카드 -->
+        <div class="max-w-4xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- 날씨 정보 -->
+                <div id="weatherCard" class="weather-card rounded-3xl p-8 text-white shadow-2xl">
+                    <div class="text-center">
+                        <div class="text-6xl mb-4" id="weatherIcon">🌤️</div>
+                        <h2 class="text-3xl font-bold mb-2" id="cityName">부산</h2>
+                        <div class="text-6xl font-light mb-4" id="temperature">26°</div>
+                        <p class="text-xl mb-6" id="weatherDescription">구름많음</p>
+                        
+                        <div class="grid grid-cols-2 gap-4 text-center">
+                            <div class="bg-white/20 rounded-2xl p-4">
+                                <div class="text-2xl mb-2">💧</div>
+                                <p class="text-sm opacity-80">습도</p>
+                                <p class="text-lg font-semibold" id="humidity">72%</p>
+                            </div>
+                            <div class="bg-white/20 rounded-2xl p-4">
+                                <div class="text-2xl mb-2">💨</div>
+                                <p class="text-sm opacity-80">바람</p>
+                                <p class="text-lg font-semibold" id="windSpeed">8 km/h</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 바다 정보 -->
+                <div id="oceanCard" class="ocean-card rounded-3xl p-8 text-white shadow-2xl">
+                    <div class="text-center">
+                        <div class="text-6xl mb-4 wave-animation">🌊</div>
+                        <h3 class="text-2xl font-bold mb-6">바다 정보</h3>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-white/20 rounded-2xl p-4">
+                                <div class="text-2xl mb-2">🌊</div>
+                                <p class="text-sm opacity-80">파고</p>
+                                <p class="text-lg font-semibold" id="waveHeight">1.2m</p>
+                            </div>
+                            <div class="bg-white/20 rounded-2xl p-4">
+                                <div class="text-2xl mb-2">🌡️</div>
+                                <p class="text-sm opacity-80">수온</p>
+                                <p class="text-lg font-semibold" id="waterTemp">22°C</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="bg-white/20 rounded-2xl p-4">
+                                <div class="flex items-center justify-center mb-2">
+                                    <span class="text-xl mr-2">⬆️</span>
+                                    <span class="font-semibold">만조</span>
+                                </div>
+                                <p class="text-sm" id="highTide">06:30, 18:45</p>
+                            </div>
+                            <div class="bg-white/20 rounded-2xl p-4">
+                                <div class="flex items-center justify-center mb-2">
+                                    <span class="text-xl mr-2">⬇️</span>
+                                    <span class="font-semibold">간조</span>
+                                </div>
+                                <p class="text-sm" id="lowTide">00:15, 12:30</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 추가 해양 정보 -->
+            <div id="additionalOceanInfo" class="bg-white/10 backdrop-blur-lg rounded-3xl p-6 text-white mb-6">
+                <h3 class="text-xl font-semibold mb-4 text-center">상세 해양 정보</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-white/10 rounded-2xl p-4 text-center">
+                        <div class="text-3xl mb-2">👁️</div>
+                        <p class="text-sm opacity-80 mb-1">시정거리</p>
+                        <p class="text-lg font-semibold" id="visibility">8km</p>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-4 text-center">
+                        <div class="text-3xl mb-2">🏄‍♂️</div>
+                        <p class="text-sm opacity-80 mb-1">서핑 조건</p>
+                        <p class="text-lg font-semibold" id="surfCondition">보통</p>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-4 text-center">
+                        <div class="text-3xl mb-2">🎣</div>
+                        <p class="text-sm opacity-80 mb-1">낚시 조건</p>
+                        <p class="text-lg font-semibold" id="fishingCondition">좋음</p>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-4 text-center">
+                        <div class="text-3xl mb-2">🤿</div>
+                        <p class="text-sm opacity-80 mb-1">다이빙 조건</p>
+                        <p class="text-lg font-semibold" id="divingCondition">안전</p>
+                        <p class="text-xs opacity-60 mt-1" id="divingTip">만조 시간 권장</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 주간 예보 -->
+            <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-6 text-white">
+                <h3 class="text-xl font-semibold mb-4 text-center">주간 예보</h3>
+                <div class="space-y-3" id="weeklyForecast">
+                    <div class="flex items-center justify-between bg-white/10 rounded-2xl p-4">
+                        <div>
+                            <span class="font-medium">오늘</span>
+                            <p class="text-xs opacity-60" id="todayDate">12월 15일</p>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-2xl">⛅</span>
+                            <span class="text-sm opacity-80">구름많음</span>
+                            <span class="font-semibold">26° / 20°</span>
+                            <span class="text-xs opacity-60">파고 1.2m</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between bg-white/10 rounded-2xl p-4">
+                        <div>
+                            <span class="font-medium">내일</span>
+                            <p class="text-xs opacity-60" id="tomorrowDate">12월 16일</p>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-2xl">☀️</span>
+                            <span class="text-sm opacity-80">맑음</span>
+                            <span class="font-semibold">28° / 22°</span>
+                            <span class="text-xs opacity-60">파고 0.8m</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between bg-white/10 rounded-2xl p-4">
+                        <div>
+                            <span class="font-medium">모레</span>
+                            <p class="text-xs opacity-60" id="dayAfterDate">12월 17일</p>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-2xl">🌧️</span>
+                            <span class="text-sm opacity-80">비</span>
+                            <span class="text-semibold">24° / 18°</span>
+                            <span class="text-xs opacity-60">파고 2.5m</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 데모 안내 -->
+        <div class="max-w-4xl mx-auto mt-6">
+            <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-r-lg">
+                <p class="font-semibold">📍 데모 버전</p>
+                <p class="text-sm">이것은 날씨 & 바다 정보 앱의 데모 버전입니다. 실제 데이터를 가져오려면 기상청 API 연동이 필요합니다.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
